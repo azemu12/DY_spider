@@ -94,13 +94,22 @@ class Data_Spider():
             :param excel_name: excel文件名
         """
         work_info_list = []
-        work_list = self.douyin_apis.search_some_general_work(auth, query, require_num, sort_type, publish_time, filter_duration, search_range, content_type)
+        logger.info(f"spider_some_search_work 开始搜索 {require_num} 条综合频道作品")
+        try:
+            work_list = self.douyin_apis.search_some_general_work(auth, query, require_num, sort_type, publish_time, filter_duration, search_range, content_type)
+        except Exception as e:
+            logger.error(f"spider_some_search_work 搜索 {query} 作品失败: {e}")
+            return
         logger.info(f'搜索关键词 {query} 作品数量: {len(work_list)}')
         if save_choice == 'all' or save_choice == 'excel':
             excel_name = query
+        with open("search_general_work.json", "w", encoding="utf-8") as f:
+            json.dump(work_list, f, ensure_ascii=False, indent=4)
         for work_info in work_list:
-            logger.info(json.dumps(work_info))
-            logger.info(f'爬取作品信息 https://www.douyin.com/video/{work_info["aweme_info"]["aweme_id"]}')
+            # logger.info(json.dumps(work_info))
+            # logger.info(f'爬取作品信息 https://www.douyin.com/video/{work_info["aweme_info"]["aweme_id"]}')
+            if  not work_info.get('aweme_info',""):
+                continue
             work_info = handle_work_info(work_info['aweme_info'])
             work_info_list.append(work_info)
             if save_choice == 'all' or 'media' in save_choice:
@@ -124,24 +133,26 @@ if __name__ == '__main__':
     # save_choice 为 excel 或者 all 时，excel_name 不能为空
 
 
-    # 1 爬取列表的所有作品信息 作品链接 如下所示 注意此url会过期！
-    works = [
-        r'https://www.douyin.com/user/MS4wLjABAAAAv2Jr7Ngl7lQMjp4fw0AxtXkaHOgI_UL8aBJGGDSaU1g?from_tab_name=main&modal_id=7445533736877264178',
-    ]
-    data_spider.spider_some_work(auth, works, base_path, 'all', 'test')
+    # # 1 爬取列表的所有作品信息 作品链接 如下所示 注意此url会过期！
+    # works = [
+    #     r'https://www.douyin.com/user/MS4wLjABAAAAv2Jr7Ngl7lQMjp4fw0AxtXkaHOgI_UL8aBJGGDSaU1g?from_tab_name=main&modal_id=7445533736877264178',
+    # ]
+    # data_spider.spider_some_work(auth, works, base_path, 'all', 'test')
 
-    # 2 爬取用户的所有作品信息 用户链接 如下所示 注意此url会过期！
-    user_url = 'https://www.douyin.com/user/MS4wLjABAAAAULqT-SrJDT7RqeoxeGg1hB14Ia5UI9Pm66kzKmI1ITD2Fo3bUhqYePBaztkzj7U5?from_tab_name=main&relation=0&vid=7227654252435361061'
-    data_spider.spider_user_all_work(auth, user_url, base_path, 'all')
+    # # 2 爬取用户的所有作品信息 用户链接 如下所示 注意此url会过期！
+    # user_url = 'https://www.douyin.com/user/MS4wLjABAAAAULqT-SrJDT7RqeoxeGg1hB14Ia5UI9Pm66kzKmI1ITD2Fo3bUhqYePBaztkzj7U5?from_tab_name=main&relation=0&vid=7227654252435361061'
+    # data_spider.spider_user_all_work(auth, user_url, base_path, 'all')
 
     # 3 搜索指定关键词的作品
-    query = "榴莲"
-    require_num = 20  # 搜索的数量
+    query = "seedance2.0"
+    require_num = 1000  # 搜索的数量
+    
     sort_type = '0'  # 排序方式 0 综合排序, 1 最多点赞, 2 最新发布
     publish_time = '0'  # 发布时间 0 不限, 1 一天内, 7 一周内, 180 半年内
     filter_duration = ""  # 视频时长 空字符串 不限, 0-1 一分钟内, 1-5 1-5分钟内, 5-10000 5分钟以上
     search_range = "0"  # 搜索范围 0 不限, 1 最近看过, 2 还未看过, 3 关注的人
     content_type = "0"  # 内容形式 0 不限, 1 视频, 2 图文
+    save_choice = 'excel'
 
-    data_spider.spider_some_search_work(auth, query, require_num, base_path, 'all', sort_type, publish_time, filter_duration, search_range, content_type)
+    data_spider.spider_some_search_work(auth, query, require_num, base_path,save_choice, sort_type, publish_time, filter_duration, search_range, content_type)
 

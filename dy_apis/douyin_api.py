@@ -4,6 +4,7 @@ import re
 import time
 import urllib
 import uuid
+from loguru import logger
 
 import requests
 requests.packages.urllib3.disable_warnings()
@@ -468,10 +469,15 @@ class DouyinAPI:
         """
         offset = "0"
         work_list = []
+        page_index = 0
         while True:
             res_json = DouyinAPI.search_general_work(auth, query, sort_type, publish_time, offset,
                                                      filter_duration, search_range, content_type)
+            with open("search_general_work.json", "w", encoding="utf-8") as f:
+                json.dump(res_json, f, ensure_ascii=False, indent=4)
             works = res_json["data"]
+            logger.info(f"搜索到第 {page_index} 页 {len(works)} 条综合频道作品")
+            page_index += 1
             work_list.extend(works)
             if res_json["has_more"] != 1 or len(work_list) >= num:
                 break

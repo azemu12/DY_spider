@@ -58,9 +58,20 @@ def handle_work_info(data):
     collect_count = data['statistics']['collect_count']
     share_count = data['statistics']['share_count']
     video_addr = data['video']['play_addr']['url_list'][0]
-    images = data['images']
-    if not isinstance(images, list):
-        images = []
+    download_addr = data['video'].get('download_addr', {}).get('url_list', [])
+    if download_addr:
+         video_addr = download_addr[0]
+    images = data.get('images', [])
+    if isinstance(images, list):
+        image_urls = []
+        for img in images:
+            if isinstance(img, dict):
+                url_list = img.get('url_list', [])
+                if url_list:
+                    image_urls.append(url_list[0])
+            else:
+                image_urls.append(str(img))
+        images = image_urls
     create_time = data['create_time']
 
     text_extra = data['text_extra'] if 'text_extra' in data else []
@@ -121,12 +132,16 @@ def save_to_xlsx(datas, file_path):
     logger.info(f'数据保存至 {file_path}')
 
 def download_media(path, name, url, type):
+    headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+        'Referer': 'https://www.douyin.com/'
+    }
     if type == 'image':
-        content = requests.get(url).content
+        content = requests.get(url, headers=headers).content
         with open(path + '/' + name + '.jpg', mode="wb") as f:
             f.write(content)
     elif type == 'video':
-        res = requests.get(url, stream=True)
+        res = requests.get(url, headers=headers, stream=True)
         size = 0
         chunk_size = 1024 * 1024
         with open(path + '/' + name + '.mp4', mode="wb") as f:
@@ -136,6 +151,17 @@ def download_media(path, name, url, type):
 
 
 def save_wrok_detail(work, path):
+    images_str = ''
+    if work.get('images'):
+        for img in work['images']:
+            if isinstance(img, dict):
+                url_list = img.get('url_list', [])
+                if url_list:
+                    images_str += url_list[0] + ', '
+            else:
+                images_str += str(img) + ', '
+        images_str = images_str.rstrip(', ')
+    
     with open(f'{path}/detail.txt', mode="w", encoding="utf-8") as f:
         # 逐行输出到txt里
         f.write(f"作品id: {work['work_id']}\n")
@@ -149,7 +175,7 @@ def save_wrok_detail(work, path):
         f.write(f"收藏数量: {work['collect_count']}\n")
         f.write(f"分享数量: {work['share_count']}\n")
         f.write(f"视频地址url: {work['video_addr']}\n")
-        f.write(f"图片地址url列表: {', '.join(work['images'])}\n")
+        f.write(f"图片地址url列表: {images_str}\n")
         f.write(f"标签: {', '.join(work['topics'])}\n")
         f.write(f"上传时间: {timestamp_to_str(work['create_time'])}\n")
         f.write(f"视频封面url: {work['video_cover']}\n")
